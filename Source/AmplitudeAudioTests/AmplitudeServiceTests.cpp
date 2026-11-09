@@ -186,3 +186,38 @@ TEST_CASE("plugins are registered again after a restart", "[service]")
     CHECK(Plugin::RegisterCalls - registerBefore == 2);
     CHECK(Plugin::UnregisterCalls - unregisterBefore == 1);
 }
+
+TEST_CASE("a profile plugin is loaded again after a restart", "[service]")
+{
+    using SparkyStudios::Audio::Amplitude::Engine;
+
+    String root, buildPath, sdk;
+    REQUIRE_TEST_PROJECT(root, buildPath);
+    if (Platform::GetEnvironmentVariable(TEXT("AM_SDK_PATH"), sdk) || sdk.IsEmpty())
+        FAIL("Set AM_SDK_PATH to the Amplitude SDK installation holding lib/libtest_plugin (see README, Running Tests).");
+
+    // The SDK's test plugin lives outside the project, so its folder is searched for the whole test, not through the profile.
+    const StringAnsi sdkLibAnsi = (sdk / TEXT("lib")).ToStringAnsi();
+    const SparkyStudios::Audio::Amplitude::AmOsString sdkLib = AM_STRING_TO_OS_STRING(sdkLibAnsi.Get());
+    Engine::AddPluginSearchPath(sdkLib);
+    struct SearchPathGuard
+    {
+        SparkyStudios::Audio::Amplitude::AmOsString Path;
+        ~SearchPathGuard() { Engine::RemovePluginSearchPath(Path); }
+    } searchPathGuard{sdkLib};
+
+    ServiceGuard guard;
+    AmplitudeService& service = AmplitudeService::Get();
+    AmplitudePlatformProfile profile = MakeProfile(TEXT("pc.config.amconfig"), {TEXT("init.ambank")});
+    AmplitudePlugin plugin;
+    plugin.Name = TEXT("test_plugin");
+    profile.Plugins.Add(plugin);
+
+    REQUIRE(service.Startup(profile, root, buildPath));
+    REQUIRE(Engine::IsPluginRegistered("Test Plugin"));
+    service.Shutdown();
+    CHECK_FALSE(Engine::IsPluginRegistered("Test Plugin"));
+
+    REQUIRE(service.Startup(profile, root, buildPath));
+    CHECK(Engine::IsPluginRegistered("Test Plugin"));
+}
