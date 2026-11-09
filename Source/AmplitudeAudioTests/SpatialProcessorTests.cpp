@@ -109,6 +109,49 @@ TEST_CASE("environment factors follow the target", "[spatial-processor]")
     CHECK(target.Factors[9] == Approx(0.5f));
 }
 
+TEST_CASE("a target creeping across a room boundary changes room", "[spatial-processor]")
+{
+    AmplitudeSpatialProcessor processor;
+    FakeTarget target;
+    target.Location = Vector3(5, 0, 0);
+    processor.AddTarget(&target);
+    processor.SetWorld(Rooms({{1, Box(Vector3::Zero, 10)}, {2, Box(Vector3(25, 0, 0), 10)}}), Envs({}));
+    processor.Update(true, true);
+    REQUIRE(target.Room == 1);
+
+    // Half a unit per tick: no single tick moves far enough to count, but the moves add up.
+    while (target.Location.X < 20.0f)
+    {
+        target.Location.X += 0.5f;
+        processor.Update(true, true);
+    }
+
+    CHECK(target.Room == 2);
+}
+
+TEST_CASE("a target creeping into an environment gets its factor", "[spatial-processor]")
+{
+    AmplitudeSpatialProcessor processor;
+    FakeTarget target;
+    const ZoneShape zone = Zone(Vector3::Zero, 100);
+    target.Location = Vector3(1000, 0, 0);
+    processor.AddTarget(&target);
+    processor.SetWorld(Rooms({}), Envs({{9, zone, 100.0f}}));
+    processor.Update(true, true);
+    REQUIRE(target.FactorWrites == 0);
+
+    while (target.Location.X > 0.0f)
+    {
+        target.Location.X -= 0.5f;
+        processor.Update(true, true);
+    }
+
+    REQUIRE(AmplitudeAudio::Spatial::EnvironmentFactor(zone, 100.0f, target.Location) == Approx(1.0f));
+    float factor = 0.0f;
+    CHECK(target.Factors.TryGet(9, factor));
+    CHECK(factor == Approx(1.0f));
+}
+
 TEST_CASE("an idle target costs nothing", "[spatial-processor]")
 {
     AmplitudeSpatialProcessor processor;

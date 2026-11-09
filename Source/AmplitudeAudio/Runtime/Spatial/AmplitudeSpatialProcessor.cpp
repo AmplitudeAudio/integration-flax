@@ -143,8 +143,10 @@ namespace AmplitudeAudio
                 updatedThisTarget = true;
             }
 
-            // Store the location once every enabled part is clean; a disabled part keeps its dirty flag and applies once enabled.
-            if ((!applyRooms || !state.RoomDirty) && (!applyEnvironments || !state.EnvDirty))
+            // The anchor is where the parts were last evaluated: it moves only when the target moved or a part was evaluated here, so
+            // small moves add up until they cross the threshold. Stored once every enabled part is clean; a disabled part keeps its
+            // dirty flag and applies once enabled.
+            if ((moved || updatedThisTarget) && (!applyRooms || !state.RoomDirty) && (!applyEnvironments || !state.EnvDirty))
             {
                 state.LastLocation = currentLocation;
                 state.HasLocation = true;
