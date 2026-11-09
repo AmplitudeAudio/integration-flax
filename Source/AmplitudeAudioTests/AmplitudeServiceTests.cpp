@@ -13,8 +13,11 @@
 // limitations under the License.
 
 #include "TestFixture.h"
+#include "TestStaticPlugin.h"
 
 #include <ThirdParty/catch2/catch.hpp>
+
+#include <SparkyStudios/Audio/Amplitude/Amplitude.h>
 
 using AmplitudeAudio::AmplitudeService;
 using AmplitudeAudioTests::MakeProfile;
@@ -151,4 +154,35 @@ TEST_CASE("service reads from a package next to the build path", "[service][pack
     REQUIRE(service.Startup(MakeProfile(TEXT("pc.config.amconfig"), {TEXT("init.ambank")}), packageRoot, TEXT("am_build")));
     CHECK(service.IsUsingPackage());
     CHECK(service.IsSoundBankLoaded(TEXT("init.ambank")));
+}
+
+TEST_CASE("static plugins are registered at startup", "[service]")
+{
+    String root, buildPath;
+    REQUIRE_TEST_PROJECT(root, buildPath);
+    ServiceGuard guard;
+    AmplitudeService& service = AmplitudeService::Get();
+
+    REQUIRE(service.Startup(MakeProfile(TEXT("pc.config.amconfig"), {TEXT("init.ambank")}), root, buildPath));
+    CHECK(SparkyStudios::Audio::Amplitude::Engine::IsPluginRegistered(AmplitudeAudioTests::TestStaticPlugin::kName));
+}
+
+TEST_CASE("plugins are registered again after a restart", "[service]")
+{
+    namespace Plugin = AmplitudeAudioTests::TestStaticPlugin;
+
+    String root, buildPath;
+    REQUIRE_TEST_PROJECT(root, buildPath);
+    ServiceGuard guard;
+    AmplitudeService& service = AmplitudeService::Get();
+    const int registerBefore = Plugin::RegisterCalls;
+    const int unregisterBefore = Plugin::UnregisterCalls;
+
+    REQUIRE(service.Startup(MakeProfile(TEXT("pc.config.amconfig"), {TEXT("init.ambank")}), root, buildPath));
+    service.Shutdown();
+    REQUIRE(service.Startup(MakeProfile(TEXT("pc.config.amconfig"), {TEXT("init.ambank")}), root, buildPath));
+
+    CHECK(SparkyStudios::Audio::Amplitude::Engine::IsPluginRegistered(Plugin::kName));
+    CHECK(Plugin::RegisterCalls - registerBefore == 2);
+    CHECK(Plugin::UnregisterCalls - unregisterBefore == 1);
 }

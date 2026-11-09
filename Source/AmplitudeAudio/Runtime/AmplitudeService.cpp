@@ -55,10 +55,6 @@ namespace AmplitudeAudio
 
         FlaxLogger gLogger;
 
-        // Plugin libraries can't be unloaded, and loading one again re-registers its extensions, so each one is
-        // loaded once per process even though the editor starts the engine on every Play session.
-        HashSet<::String> gLoadedPlugins;
-
         template <typename Fn>
         bool PollWithTimeout(Fn&& tryFinalize)
         {
@@ -142,6 +138,9 @@ namespace AmplitudeAudio
         m_extensionsRegistered = true;
 
         LoadPlugins(profile, amplitudeRoot);
+
+        if (!AmEngine::RegisterStaticPlugins())
+            LOG(Warning, "[Amplitude] A statically linked plugin failed to register.");
 
         m_engine = AmEngine::GetInstance();
         if (m_engine == nullptr)
@@ -534,16 +533,12 @@ namespace AmplitudeAudio
 
         for (const AmplitudePlugin& plugin : profile.Plugins)
         {
-            if (gLoadedPlugins.Contains(plugin.Name))
-                continue;
-
+#if defined(AM_DYNAMIC_PLUGINS_UNSUPPORTED)
+            LOG(Warning, "[Amplitude] Plugin '{0}' cannot be loaded on this platform; link it statically.", plugin.Name);
+#else
             if (AmEngine::LoadPlugin(FlaxStringToAmOsString(plugin.Name)) == nullptr)
-            {
                 LOG(Warning, "[Amplitude] Could not load plugin '{0}'.", plugin.Name);
-                continue;
-            }
-
-            gLoadedPlugins.Add(plugin.Name);
+#endif
         }
     }
 

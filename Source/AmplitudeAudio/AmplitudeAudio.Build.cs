@@ -61,6 +61,10 @@ public class AmplitudeAudio : GameModule
         options.PublicDefinitions.Add($"AM_PLATFORM_UNIX={(isUnix ? 1 : 0)}");
         options.PublicDefinitions.Add("AM_PLATFORM_EMSCRIPTEN=0");
 
+        // Mobile games link their Amplitude plugins statically: plugins listed in the profile are not loaded there.
+        if (isIOS || isAndroid)
+            options.PublicDefinitions.Add("AM_DYNAMIC_PLUGINS_UNSUPPORTED");
+
         // Compiler detection defines
         // Flax uses Clang on Mac/iOS/Android, MSVC on Windows, and GCC or Clang on Linux
         var isClang = isApple || isAndroid;
