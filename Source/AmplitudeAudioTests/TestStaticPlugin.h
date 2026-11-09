@@ -22,4 +22,11 @@ namespace AmplitudeAudioTests::TestStaticPlugin
     /// <summary>How many times the SDK called the plugin's Register and Unregister. They only grow: tests compare deltas.</summary>
     extern int RegisterCalls;
     extern int UnregisterCalls;
+
+    /// <summary>
+    /// A second static plugin, named like the SDK's test_plugin_no_hooks library, to check which copy wins when a game links a
+    /// plugin statically and still lists its library in the profile.
+    /// </summary>
+    inline constexpr const char* kDuplicateName = "Test Plugin Without Frame Callbacks";
+    extern int DuplicateRegisterCalls;
 } // namespace AmplitudeAudioTests::TestStaticPlugin

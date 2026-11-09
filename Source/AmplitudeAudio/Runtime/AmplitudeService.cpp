@@ -137,10 +137,12 @@ namespace AmplitudeAudio
         AmEngine::RegisterDefaultExtensions();
         m_extensionsRegistered = true;
 
-        LoadPlugins(profile, amplitudeRoot);
-
+        // Static plugins first: a plugin linked statically and still listed in the profile keeps its static copy, and the engine
+        // refuses the library.
         if (!AmEngine::RegisterStaticPlugins())
             LOG(Warning, "[Amplitude] A statically linked plugin failed to register.");
+
+        LoadPlugins(profile, amplitudeRoot);
 
         m_engine = AmEngine::GetInstance();
         if (m_engine == nullptr)

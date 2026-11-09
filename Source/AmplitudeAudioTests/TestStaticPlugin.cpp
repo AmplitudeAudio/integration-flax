@@ -25,6 +25,7 @@ namespace AmplitudeAudioTests::TestStaticPlugin
 {
     int RegisterCalls = 0;
     int UnregisterCalls = 0;
+    int DuplicateRegisterCalls = 0;
 
     namespace
     {
@@ -37,6 +38,17 @@ namespace AmplitudeAudioTests::TestStaticPlugin
         bool Unregister(const PluginHost*)
         {
             ++UnregisterCalls;
+            return true;
+        }
+
+        bool RegisterDuplicate(const PluginHost*)
+        {
+            ++DuplicateRegisterCalls;
+            return true;
+        }
+
+        bool UnregisterDuplicate(const PluginHost*)
+        {
             return true;
         }
     } // namespace
@@ -54,7 +66,24 @@ namespace AmplitudeAudioTests::TestStaticPlugin
         .Unregister = Unregister,
         .GetInterface = nullptr,
     };
+
+    const PluginDescriptor kDuplicateDescriptor = {
+        .abiVersion = AM_PLUGIN_ABI_VERSION,
+        .structSize = sizeof(PluginDescriptor),
+        .name = kDuplicateName,
+        .version = "1.0.0",
+        .description = "A static plugin sharing its name with a plugin library.",
+        .author = "Sparky Studios",
+        .copyright = "Copyright (c) 2026-present Sparky Studios. All rights reserved.",
+        .license = "Apache License, Version 2.0",
+        .Register = RegisterDuplicate,
+        .Unregister = UnregisterDuplicate,
+        .GetInterface = nullptr,
+    };
 } // namespace AmplitudeAudioTests::TestStaticPlugin
 
 AM_DEFINE_STATIC_PLUGIN(FlaxTestStaticPlugin, AmplitudeAudioTests::TestStaticPlugin::kDescriptor)
 AM_STATIC_LINK_PLUGIN(FlaxTestStaticPlugin)
+
+AM_DEFINE_STATIC_PLUGIN(FlaxTestDuplicatePlugin, AmplitudeAudioTests::TestStaticPlugin::kDuplicateDescriptor)
+AM_STATIC_LINK_PLUGIN(FlaxTestDuplicatePlugin)

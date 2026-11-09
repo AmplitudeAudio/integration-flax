@@ -221,3 +221,35 @@ TEST_CASE("a profile plugin is loaded again after a restart", "[service]")
     REQUIRE(service.Startup(profile, root, buildPath));
     CHECK(Engine::IsPluginRegistered("Test Plugin"));
 }
+
+TEST_CASE("a static plugin wins over a profile plugin of the same name", "[service]")
+{
+    using SparkyStudios::Audio::Amplitude::Engine;
+    namespace Plugin = AmplitudeAudioTests::TestStaticPlugin;
+
+    String root, buildPath, sdk;
+    REQUIRE_TEST_PROJECT(root, buildPath);
+    if (Platform::GetEnvironmentVariable(TEXT("AM_SDK_PATH"), sdk) || sdk.IsEmpty())
+        FAIL("Set AM_SDK_PATH to the Amplitude SDK installation holding lib/libtest_plugin_no_hooks (see README, Running Tests).");
+
+    const StringAnsi sdkLibAnsi = (sdk / TEXT("lib")).ToStringAnsi();
+    const SparkyStudios::Audio::Amplitude::AmOsString sdkLib = AM_STRING_TO_OS_STRING(sdkLibAnsi.Get());
+    Engine::AddPluginSearchPath(sdkLib);
+    struct SearchPathGuard
+    {
+        SparkyStudios::Audio::Amplitude::AmOsString Path;
+        ~SearchPathGuard() { Engine::RemovePluginSearchPath(Path); }
+    } searchPathGuard{sdkLib};
+
+    ServiceGuard guard;
+    AmplitudeService& service = AmplitudeService::Get();
+    AmplitudePlatformProfile profile = MakeProfile(TEXT("pc.config.amconfig"), {TEXT("init.ambank")});
+    AmplitudePlugin plugin;
+    plugin.Name = TEXT("test_plugin_no_hooks");
+    profile.Plugins.Add(plugin);
+    const int registerBefore = Plugin::DuplicateRegisterCalls;
+
+    REQUIRE(service.Startup(profile, root, buildPath));
+    CHECK(Engine::IsPluginRegistered(Plugin::kDuplicateName));
+    CHECK(Plugin::DuplicateRegisterCalls - registerBefore == 1);
+}
