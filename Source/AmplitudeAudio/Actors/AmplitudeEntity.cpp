@@ -188,7 +188,6 @@ void AmplitudeEntity::PushState() const
     _entity.SetLocation(AmplitudeAudio::FlaxVec3ToAmVec3(GetPosition()));
     _entity.SetOrientation(AmplitudeAudio::FlaxOrientationToAm(GetTransform().GetForward(), GetTransform().GetUp()));
     _entity.SetDirectivity(Directivity, Sharpness);
-    _entity.Update();
 }
 
 void AmplitudeEntity::Serialize(SerializeStream& stream, const void* otherObj)
