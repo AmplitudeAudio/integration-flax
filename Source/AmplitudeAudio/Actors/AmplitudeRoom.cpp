@@ -134,7 +134,6 @@ void AmplitudeRoom::PushState() const
         RoomWallMaterial(static_cast<eRoomWallMaterialType>(Ceiling)),
         RoomWallMaterial(static_cast<eRoomWallMaterialType>(FrontWall)),
         RoomWallMaterial(static_cast<eRoomWallMaterialType>(BackWall)));
-    _room.Update();
 }
 
 RoomCandidate AmplitudeRoom::MakeCandidate() const

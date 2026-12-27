@@ -114,7 +114,6 @@ void AmplitudeListener::PushState() const
     _listener.SetLocation(AmplitudeAudio::FlaxVec3ToAmVec3(GetPosition()));
     _listener.SetOrientation(AmplitudeAudio::FlaxOrientationToAm(GetTransform().GetForward(), GetTransform().GetUp()));
     _listener.SetDirectivity(Directivity, Sharpness);
-    _listener.Update();
 }
 
 void AmplitudeListener::Serialize(SerializeStream& stream, const void* otherObj)
